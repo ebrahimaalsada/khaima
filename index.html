@@ -58,7 +58,7 @@ td.n{font-weight:800;font-variant-numeric:tabular-nums}
 tr.top td:first-child{color:var(--g);font-weight:800}
 .rank{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--bg);font-weight:800}
 tr:nth-child(1) .rank{background:var(--y);color:#10241a}
-.king{color:#10241a;background:var(--y);border-radius:6px;padding:0 6px;font-size:13px;font-weight:800;margin-inline-start:6px;white-space:nowrap}.king.t2{background:#f0a500}.king.t3{background:#bfe3c8}.king.t4{background:#cfd8e6}.king.t5{background:#1f4fb8;color:#fff}.king.t0{background:var(--line);color:var(--mute)}
+.king{color:#10241a;background:var(--y);border-radius:6px;padding:0 6px;font-size:13px;font-weight:800;margin-inline-start:6px;white-space:nowrap}.king.t2{background:#f0a500}.king.t3{background:#bfe3c8}.king.t4{background:#cfd8e6}.king.t5{background:#1f4fb8;color:#fff}.king.t6{background:#f4a7b9;color:#10241a}.king.t0{background:var(--line);color:var(--mute)}
 .bar{height:6px;background:var(--line);border-radius:4px;margin-top:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g)}
 .feed{list-style:none;margin:0;padding:0}
 .feed li{padding:14px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px}
@@ -140,7 +140,7 @@ footer{text-align:center;color:var(--mute);padding:10px 0 30px;font-size:14px}
   </svg>
  </div>
 </header>
-<div class="band"><div class="wrap"><span class="crown" id="crown">👑 عم الكل: محد للحين</span><span>الألقاب على نسبة الفوز: 👑 عم الكل · 🦁 عم · 🐣 نوب · 🤖 بوت · 🤖👑 ملك البوتات</span></div></div>
+<div class="band"><div class="wrap"><span class="crown" id="crown">👑 عم الكل: محد للحين</span><span>الألقاب على نسبة الفوز: 👑 عم الكل · 🦁 عم · 🐣 نوب · 🤖 بوت · 🤖👑 ملك البوتات · 🐷 خنزوري (الأخير)</span></div></div>
 
 <main><div class="wrap">
  <section>
@@ -278,11 +278,12 @@ function render(){
  const s=stats();
  $("cM").textContent=matches.length;$("cP").textContent=s.p.length;$("cT").textContent=s.t.length;
  const rows=s[tab];
+ const lastP=s.p.reduce((k,r,i)=>r.w+r.l?i:k,-1);
  const top=s.p.find(r=>r.w+r.l);$("crown").textContent="👑 عم الكل: "+(top?top.n:"محد للحين");
  $("board").innerHTML=!rows.length?'<p class="empty">ما في فرق للحين. سجلوا أول جيم!</p>':
  `<table><thead><tr><th>#</th><th>${tab==="p"?"اللاعب":"الفريق"}</th><th>فوز</th><th>خسارة</th><th>النسبة</th></tr></thead><tbody>`+
  rows.map((r,i)=>{const g=r.w+r.l,p=g?Math.round(r.w/g*100):0;
-  return `<tr><td><span class="rank">${i+1}</span></td><td>${esc(r.n)}${tab==="p"?(g?(t=>`<span class="king ${t[2]}">${t[1]} ${t[0]}</span>`)(title(i)):'<span class="king t0">لسه ما لعب</span>'):''}<div class="bar"><i style="width:${p}%"></i></div></td><td class="n">${r.w}</td><td class="n">${r.l}</td><td class="n">${g?p+"%":"–"}</td></tr>`}).join("")+"</tbody></table>";
+  return `<tr><td><span class="rank">${i+1}</span></td><td>${esc(r.n)}${tab==="p"?(g?(t=>`<span class="king ${t[2]}">${t[1]} ${t[0]}</span>`)(i===lastP&&i>0?["خنزوري","🐷","t6"]:title(i)):'<span class="king t0">لسه ما لعب</span>'):''}<div class="bar"><i style="width:${p}%"></i></div></td><td class="n">${r.w}</td><td class="n">${r.l}</td><td class="n">${g?p+"%":"–"}</td></tr>`}).join("")+"</tbody></table>";
  $("feed").innerHTML=!matches.length?'<li class="empty">ما انلعب ولا جيم للحين. مين يبدأ التحدي؟</li>':
  matches.slice(0,80).map((m,i)=>{const d=new Date(m.at);
   return `<li><div class="res"><span class="wn">${esc(m.w1)} و ${esc(m.w2)}</span> فازوا على <span class="ls">${esc(m.l1)} و ${esc(m.l2)}</span>${m.ws!=null?`<span class="sc2">${+m.ws} – ${+m.ls}</span>`:''}</div><div><time>${d.toLocaleDateString("ar",{day:"numeric",month:"short"})} · ${d.toLocaleTimeString("ar",{hour:"numeric",minute:"2-digit"})}</time> ${owner?`<button class="del" data-i="${i}" aria-label="امسح الجيم">مسح</button>`:''}</div>${m.taunt?`<q>${esc(m.taunt)}</q>`:''}</li>`}).join("");
@@ -334,7 +335,7 @@ function renderRec(){
  const hot=Object.entries(cur).filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]);
  out.innerHTML=`<div class="recs">
  ${ls?card("🔥 أطول سلسلة فوز",ls[1].n+" جيمات ورا بعض",ls[0],"وصلها "+day(ls[1].at)):""}
- ${big?card("💥 أقوى سحق",`${+big.ws} – ${+big.ls}`,big.w1+" و "+big.w2+" على "+big.l1+" و "+big.l2,"بفرق "+(big.ws-big.ls)+" نقطة · "+day(big.at)):""}
+ ${big?card("💥 أقوى تلشيطة",`${+big.ws} – ${+big.ls}`,big.w1+" و "+big.w2+" على "+big.l1+" و "+big.l2,"بفرق "+(big.ws-big.ls)+" نقطة · "+day(big.at)):""}
  ${fast?card("⚡ أسرع جيم",fast.rounds.length+" قيمات بس",fast.w1+" و "+fast.w2,"ضد "+fast.l1+" و "+fast.l2+" · "+day(fast.at)):""}
  ${hr?card("🎯 أعلى نقاط في قيم واحد",hr.v+" نقطة",hr.t,"القيم رقم "+hr.i+" · "+day(hr.at)):""}
  ${mw?card("🏆 أكثر واحد فاز",mw[1]+" فوز",mw[0]):""}
