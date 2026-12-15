@@ -161,8 +161,6 @@ footer{text-align:center;color:var(--mute);padding:10px 0 30px;font-size:14px}
    </div>
    <button class="go" type="submit">ابدأ الجيم</button>
   </form>
-  <label for="np">اسمك مو موجود؟ أضفه</label>
-  <div class="addrow"><input id="np" maxlength="30" placeholder="اكتب اسمك"><button class="ghost" id="add" type="button">أضف</button></div>
   <details class="quick"><summary>تسجيل سريع بدون نقاط</summary>
   <form id="f" autocomplete="off">
    <div class="team w"><h3>الفريق الفايز 🏆</h3>
@@ -219,8 +217,9 @@ footer{text-align:center;color:var(--mute);padding:10px 0 30px;font-size:14px}
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getFirestore,collection,doc,setDoc,updateDoc,deleteDoc,onSnapshot,runTransaction,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-const BOSS="ابراهيم";
-const fixN=n=>n==="ابراهيم عم الكل"?BOSS:n;
+const BOSS="إبراهيم السادة";
+const PLAYERS=[BOSS,"مشعل اليوسف","علي الشامسي","صالح المري","عيسى الكواري","حمد بو حدود"];
+const fixN=n=>n==="ابراهيم عم الكل"||n==="ابراهيم"?BOSS:n;
 const TITLES=[["عم الكل","👑","t1"],["عم","🦁","t2"],["نوب","🐣","t3"],["نوب","🐣","t3"],["بوت","🤖","t4"],["ملك البوتات","🤖👑","t5"]];
 const title=i=>TITLES[Math.min(i,TITLES.length-1)];
 const TAUNTS=["روحوا تعلموا اللعب وتعالوا","الخيمة ما ترحم أحد","ورق ما عندكم، حظ ما عندكم، شي عندكم؟","تبون نعيدها؟ نعيدها، ونفوز بعد","اللي يلعب ضد عم الكل يعرف وش ينتظره","جيبوا شاي للفايزين","هذي البرازيلية مو لعب عيال","قوموا من الطاولة، جاء دور الرجال","حطيناكم في الجيب","لا تزعلون، الخسارة تعلم","البطولة لها ناسها","تحدي مفتوح: مين يقدر علينا؟"];
@@ -248,12 +247,12 @@ setInterval(()=>{tEl.style.opacity=0;setTimeout(()=>{ti=(ti+1)%TAUNTS.length;tEl
 
 function names(){
  const s=new Set([BOSS]);
- playerList().forEach(p=>s.add(p.name));
+ PLAYERS.forEach(p=>s.add(p));
  matches.forEach(m=>[m.w1,m.w2,m.l1,m.l2].forEach(n=>n&&s.add(n)));
  return [...s];
 }
 function fillSelects(){
- const rest=names().filter(n=>n!==BOSS).sort((a,b)=>a.localeCompare(b,"ar")),list=[BOSS,...rest];
+ const list=PLAYERS;
  ["w1","w2","l1","l2","a1","a2","b1","b2","who"].forEach(id=>{
   const el=$(id),v=el.value;
   el.innerHTML='<option value="">اختر…</option>'+list.map(n=>`<option>${esc(n)}</option>`).join("");
@@ -289,7 +288,7 @@ function render(){
   return `<li><div class="res"><span class="wn">${esc(m.w1)} و ${esc(m.w2)}</span> فازوا على <span class="ls">${esc(m.l1)} و ${esc(m.l2)}</span>${m.ws!=null?`<span class="sc2">${+m.ws} – ${+m.ls}</span>`:''}</div><div><time>${d.toLocaleDateString("ar",{day:"numeric",month:"short"})} · ${d.toLocaleTimeString("ar",{hour:"numeric",minute:"2-digit"})}</time> ${owner?`<button class="del" data-i="${i}" aria-label="امسح الجيم">مسح</button>`:''}</div>${m.taunt?`<q>${esc(m.taunt)}</q>`:''}</li>`}).join("");
  renderRec();
  renderAna();
- $("admin").hidden=!owner;
+ $("admin").hidden=true;
  if(owner){const pl=playerList();
   $("plist").innerHTML=!pl.length?'<li class="empty">ما في لاعبين مضافين</li>':pl.map((p,i)=>`<li><div class="res">${esc(p.name)}</div><div><button class="del" data-p="${i}">حذف</button></div></li>`).join("");}
 }
@@ -412,15 +411,6 @@ $("f").addEventListener("submit",async e=>{
  }catch(err){say("ما انحفظ: "+errMsg(err))}
 });
 
-$("add").addEventListener("click",async()=>{
- const n=clean($("np").value);
- if(!n)return say("اكتب اسم أول");
- if(names().includes(n))return say("الاسم موجود، اختره من القائمة");
- try{await setDoc(doc(fs,"players",newId()),{name:n,at:Date.now()});
-  $("np").value="";say(`هلا ${n}، صرت في الدوري. استعد!`,true);
- }catch(err){say("ما انضاف: "+errMsg(err))}
-});
-$("np").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("add").click()}});
 
 $("feed").addEventListener("click",e=>{const b=e.target.closest(".del");if(!b||!owner)return;const m=matches[+b.dataset.i];if(!m)return;
  ask(`تمسح جيم ${m.w1} و ${m.w2} ضد ${m.l1} و ${m.l2}؟`,async()=>{try{await deleteDoc(doc(fs,"matches",m.id))}catch(err){say("ما انمسح: "+errMsg(err))}})});
