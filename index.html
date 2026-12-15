@@ -218,7 +218,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase
 import {getFirestore,collection,doc,setDoc,updateDoc,deleteDoc,onSnapshot,runTransaction,query,orderBy,limit} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 const BOSS="إبراهيم السادة";
-const PLAYERS=[BOSS,"مشعل اليوسف","علي الشامسي","صالح المري","عيسى الكواري","حمد بو حدود"];
+const PLAYERS=[BOSS,"مشعل اليوسف","علي الشامسي","صالح المري","عيسى الكواري","حمد بو حدود","غانم الهيدوس"];
 const fixN=n=>n==="ابراهيم عم الكل"||n==="ابراهيم"?BOSS:n;
 const TITLES=[["عم الكل","👑","t1"],["عم","🦁","t2"],["نوب","🐣","t3"],["نوب","🐣","t3"],["بوت","🤖","t4"],["ملك البوتات","🤖👑","t5"]];
 const title=i=>TITLES[Math.min(i,TITLES.length-1)];
