@@ -75,7 +75,9 @@ tr:nth-child(1) .rank{background:var(--y);color:#10241a}
 :root[data-theme=dark] .recs b{color:var(--y)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .recs b{color:var(--y)}}
 .recs span{display:block;font-weight:700}.recs em{display:block;font-style:normal;color:var(--mute);font-size:14px}
 .hot{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.hot span{background:color-mix(in srgb,var(--red) 12%,transparent);border:1px solid var(--red);border-radius:999px;padding:4px 12px;font-weight:700}
-.who{max-width:360px}.who label{margin-top:0}
+.pl{border:2px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.plh{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}.plh h3{font-size:26px;margin:0}.plh .rec{color:var(--mute);font-weight:700;font-size:15px;flex-basis:100%}
+.pl .hl{margin:10px 0}.pl details summary{cursor:pointer;font-weight:800;color:var(--b);min-height:32px}
 .hl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
 .hl div{border-radius:14px;padding:14px;border:2px solid var(--line)}
 .hl .gd{border-color:var(--g);background:color-mix(in srgb,var(--g) 10%,transparent)}
@@ -199,8 +201,7 @@ footer{text-align:center;color:var(--mute);padding:10px 0 30px;font-size:14px}
  </section>
 
  <section class="full" id="ana">
-  <h2>حلل لاعب</h2>
-  <div class="who"><label for="who">اختار اللاعب</label><select id="who"></select></div>
+  <h2>تحليل اللاعبين</h2>
   <div id="anaOut"></div>
  </section>
 
@@ -253,10 +254,10 @@ function names(){
 }
 function fillSelects(){
  const list=PLAYERS;
- ["w1","w2","l1","l2","a1","a2","b1","b2","who"].forEach(id=>{
+ ["w1","w2","l1","l2","a1","a2","b1","b2"].forEach(id=>{
   const el=$(id),v=el.value;
   el.innerHTML='<option value="">اختر…</option>'+list.map(n=>`<option>${esc(n)}</option>`).join("");
-  if(list.includes(v))el.value=v;else if(id==="who")el.value=BOSS;
+  if(list.includes(v))el.value=v;
  });
 }
 function stats(){
@@ -342,27 +343,30 @@ function renderRec(){
  </div>
  ${hot.length?`<div class="hot">${hot.map(([n,c])=>`<span>🔥 ${esc(n)} فايز ${c} ورا بعض الحين</span>`).join("")}</div>`:""}`;
 }
-function renderAna(){
- const me=$("who").value,out=$("anaOut");
- if(!me){out.innerHTML='<p class="empty">اختار لاعب وأقول لك مع مين ينفع وعلى مين يفوز</p>';return}
+function anaOne(me){
  const a=analyze(me);
- if(!a.w&&!a.l){out.innerHTML=`<p class="empty">${esc(me)} لسه ما لعب ولا جيم</p>`;return}
+ if(!a.w&&!a.l)return `<p class="empty" style="text-align:start;padding:4px 0">لسه ما لعب ولا جيم</p>`;
  const bp=best(a.P,1),wp=best(a.P,0),eo=best(a.O,1),to=best(a.O,0);
  const card=(cls,t,r,txt)=>r?`<div class="${cls}"><small>${t}</small><b>${esc(r.n)}</b><span>${txt} · ${wl(r)}</span></div>`:"";
  const list=rows=>[...rows].sort((x,y)=>pct(y)-pct(x)||(y.w+y.l)-(x.w+x.l)).map(r=>{const p=Math.round(pct(r)*100);
   return `<div class="row2"><span>${esc(r.n)}</span><em>${p}% · ${r.w}-${r.l}</em><div class="bar"><i class="${p<50?"lo":""}" style="width:${Math.max(p,3)}%"></i></div></div>`}).join("");
  const cs=[...a.C].sort((x,y)=>pct(y)-pct(x)||(y.w+y.l)-(x.w+x.l));
  const combo=r=>{const [pt,op]=r.n.split("|");return `<li>مع <b>${esc(pt)}</b> ضد <b>${esc(op)}</b>: ${wl(r)}</li>`};
- const tp=Math.round(a.w/(a.w+a.l)*100);
- out.innerHTML=`<p><b>${esc(me)}</b> لعب ${a.w+a.l} جيم، فاز ${a.w} وخسر ${a.l} (${tp}%).</p>
- <div class="hl">${card("gd","أفضل شريك لك",bp,`تفوزون ${Math.round(pct(bp)*100)}%`)}${pct(wp)<pct(bp)?card("bd","أسوأ شريك لك",wp,`تفوزون ${Math.round(pct(wp)*100)}%`):""}
- ${pct(eo)>=0.5?card("gd","دايم تفوز عليه",eo,`تفوز ${Math.round(pct(eo)*100)}%`):""}${pct(to)<0.5?card("bd","دايم يغلبك",to,`تفوز ${Math.round(pct(to)*100)}%`):""}</div>
- <div class="cols"><div><h3>لما تلعب مع</h3>${list(a.P)}</div><div><h3>لما تلعب ضد</h3>${list(a.O)}</div></div>
+ return `<div class="hl">${pct(bp)>0?card("gd","أفضل شريك",bp,`يفوزون ${Math.round(pct(bp)*100)}%`):""}${pct(wp)<pct(bp)?card("bd","أسوأ شريك",wp,`يفوزون ${Math.round(pct(wp)*100)}%`):""}
+ ${pct(eo)>0.5?card("gd","دايم يفوز عليه",eo,`يفوز ${Math.round(pct(eo)*100)}%`):""}${pct(to)<0.5?card("bd","دايم يغلبه",to,`يفوز ${Math.round(pct(to)*100)}%`):""}</div>
+ <details><summary>التفاصيل: مع مين وضد مين، وأحسن وأسوأ تركيبة</summary>
+ <div class="cols"><div><h3>لما يلعب مع</h3>${list(a.P)}</div><div><h3>لما يلعب ضد</h3>${list(a.O)}</div></div>
  <h3 style="margin-top:16px">أحسن تركيبة</h3><ul class="combo">${cs.slice(0,3).map(combo).join("")}</ul>
  ${cs.length>3?`<h3 style="margin-top:12px">أسوأ تركيبة</h3><ul class="combo">${cs.slice(-3).reverse().map(combo).join("")}</ul>`:""}
- <p class="empty" style="text-align:start;padding:10px 0 0">أفضل وأسوأ تنحسب من اللي لعبت معهم أو ضدهم جيمين أو أكثر، إذا فيه.</p>`;
+ </details>`;
 }
-$("who").addEventListener("change",renderAna);
+function renderAna(){
+ const rows=stats().p,lastP=rows.reduce((k,r,i)=>r.w+r.l?i:k,-1),open=new Set([...document.querySelectorAll("#anaOut details[open]")].map(d=>d.closest(".pl").dataset.n));
+ $("anaOut").innerHTML=rows.map((r,i)=>{const g=r.w+r.l,t=g?(i===lastP&&i>0?["خنزوري","🐷","t6"]:title(i)):null;
+  return `<div class="pl" data-n="${esc(r.n)}"><div class="plh"><h3>${esc(r.n)}</h3>${t?`<span class="king ${t[2]}">${t[1]} ${t[0]}</span>`:""}<span class="rec">${g?`${g} جيم · ${r.w} فوز · ${r.l} خسارة · ${Math.round(r.w/g*100)}%`:""}</span></div>${anaOne(r.n)}</div>`}).join("")+
+ '<p class="empty" style="text-align:start;padding:6px 0 0">أفضل وأسوأ تنحسب من اللي لعب معهم أو ضدهم جيمين أو أكثر، إذا فيه.</p>';
+ document.querySelectorAll("#anaOut .pl").forEach(p=>{if(open.has(p.dataset.n))p.querySelector("details")?.setAttribute("open","")});
+}
 
 document.querySelectorAll(".tabs button").forEach(b=>b.addEventListener("click",()=>{
  tab=b.dataset.t;document.querySelectorAll(".tabs button").forEach(x=>x.setAttribute("aria-selected",x===b));render()}));
