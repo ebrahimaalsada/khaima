@@ -68,6 +68,13 @@ tr:nth-child(1) .rank{background:var(--y);color:#10241a}
 .del{background:none;color:var(--mute);font-size:14px;padding:4px 8px;min-height:32px;border:1px solid var(--line)}
 .empty{color:var(--mute);padding:20px 0;text-align:center}
 .full{grid-column:1/-1}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.recs div{border-radius:14px;padding:14px;border:2px solid var(--line);background:color-mix(in srgb,var(--y) 8%,transparent)}
+.recs small{display:block;color:var(--mute);font-weight:700}
+.recs b{display:block;font-family:Lalezar,Tajawal;font-weight:400;font-size:34px;line-height:1.1;color:var(--g);margin:4px 0}
+:root[data-theme=dark] .recs b{color:var(--y)}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .recs b{color:var(--y)}}
+.recs span{display:block;font-weight:700}.recs em{display:block;font-style:normal;color:var(--mute);font-size:14px}
+.hot{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}.hot span{background:color-mix(in srgb,var(--red) 12%,transparent);border:1px solid var(--red);border-radius:999px;padding:4px 12px;font-weight:700}
 .who{max-width:360px}.who label{margin-top:0}
 .hl{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
 .hl div{border-radius:14px;padding:14px;border:2px solid var(--line)}
@@ -188,6 +195,11 @@ footer{text-align:center;color:var(--mute);padding:10px 0 30px;font-size:14px}
   <details class="quick" id="admin" hidden><summary>إدارة اللاعبين (تطلع لك بس)</summary><ul class="feed" id="plist"></ul></details>
  </section>
 
+ <section class="full" id="rec">
+  <h2>الأرقام القياسية</h2>
+  <div id="recOut"></div>
+ </section>
+
  <section class="full" id="ana">
   <h2>حلل لاعب</h2>
   <div class="who"><label for="who">اختار اللاعب</label><select id="who"></select></div>
@@ -274,6 +286,7 @@ function render(){
  $("feed").innerHTML=!matches.length?'<li class="empty">ما انلعب ولا جيم للحين. مين يبدأ التحدي؟</li>':
  matches.slice(0,80).map((m,i)=>{const d=new Date(m.at);
   return `<li><div class="res"><span class="wn">${esc(m.w1)} و ${esc(m.w2)}</span> فازوا على <span class="ls">${esc(m.l1)} و ${esc(m.l2)}</span>${m.ws!=null?`<span class="sc2">${+m.ws} – ${+m.ls}</span>`:''}</div><div><time>${d.toLocaleDateString("ar",{day:"numeric",month:"short"})} · ${d.toLocaleTimeString("ar",{hour:"numeric",minute:"2-digit"})}</time> ${owner?`<button class="del" data-i="${i}" aria-label="امسح الجيم">مسح</button>`:''}</div>${m.taunt?`<q>${esc(m.taunt)}</q>`:''}</li>`}).join("");
+ renderRec();
  renderAna();
  $("admin").hidden=!owner;
  if(owner){const pl=playerList();
@@ -299,6 +312,36 @@ function best(list,hi){
  return [...src].sort((a,b)=>hi?pct(b)-pct(a)||(b.w+b.l)-(a.w+a.l):pct(a)-pct(b)||(b.w+b.l)-(a.w+a.l))[0];
 }
 const wl=r=>`${r.w} فوز · ${r.l} خسارة`;
+function renderRec(){
+ const out=$("recOut");
+ if(!matches.length){out.innerHTML='<p class="empty">الأرقام القياسية تطلع بعد أول جيم</p>';return}
+ const asc=[...matches].sort((a,b)=>a.at-b.at),cur={},best={},games={},wins={};
+ const day=t=>new Date(t).toLocaleDateString("ar",{day:"numeric",month:"short",year:"numeric"});
+ asc.forEach(m=>{
+  [m.w1,m.w2].forEach(n=>{cur[n]=(cur[n]||0)+1;wins[n]=(wins[n]||0)+1;games[n]=(games[n]||0)+1;if(!best[n]||cur[n]>best[n].n)best[n]={n:cur[n],at:m.at}});
+  [m.l1,m.l2].forEach(n=>{cur[n]=0;games[n]=(games[n]||0)+1});
+ });
+ const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"ar"))[0];
+ const ls=Object.entries(best).sort((a,b)=>b[1].n-a[1].n||a[1].at-b[1].at)[0];
+ const mg=top(games),mw=top(wins);
+ const scored=matches.filter(m=>m.ws!=null&&m.ls!=null);
+ const big=[...scored].sort((a,b)=>(b.ws-b.ls)-(a.ws-a.ls)||a.at-b.at)[0];
+ const fast=[...scored].filter(m=>(m.rounds||[]).length).sort((a,b)=>a.rounds.length-b.rounds.length||a.at-b.at)[0];
+ let hr=null;
+ scored.forEach(m=>{const r=m.rounds||[];if(!r.length)return;const sa=r.reduce((s,x)=>s+(+x.a||0),0),aWon=sa===+m.ws;
+  r.forEach((x,i)=>[["a",aWon],["b",!aWon]].forEach(([k,isW])=>{const v=+x[k]||0;if(!hr||v>hr.v)hr={v,t:isW?m.w1+" و "+m.w2:m.l1+" و "+m.l2,at:m.at,i:i+1}}))});
+ const card=(t,b,who,note)=>`<div><small>${t}</small><b>${b}</b><span>${esc(who)}</span>${note?`<em>${esc(note)}</em>`:""}</div>`;
+ const hot=Object.entries(cur).filter(([,n])=>n>=2).sort((a,b)=>b[1]-a[1]);
+ out.innerHTML=`<div class="recs">
+ ${ls?card("🔥 أطول سلسلة فوز",ls[1].n+" جيمات ورا بعض",ls[0],"وصلها "+day(ls[1].at)):""}
+ ${big?card("💥 أقوى سحق",`${+big.ws} – ${+big.ls}`,big.w1+" و "+big.w2+" على "+big.l1+" و "+big.l2,"بفرق "+(big.ws-big.ls)+" نقطة · "+day(big.at)):""}
+ ${fast?card("⚡ أسرع جيم",fast.rounds.length+" قيمات بس",fast.w1+" و "+fast.w2,"ضد "+fast.l1+" و "+fast.l2+" · "+day(fast.at)):""}
+ ${hr?card("🎯 أعلى نقاط في قيم واحد",hr.v+" نقطة",hr.t,"القيم رقم "+hr.i+" · "+day(hr.at)):""}
+ ${mw?card("🏆 أكثر واحد فاز",mw[1]+" فوز",mw[0]):""}
+ ${mg?card("🪑 أكثر واحد حاضر في الخيمة",mg[1]+" جيم",mg[0]):""}
+ </div>
+ ${hot.length?`<div class="hot">${hot.map(([n,c])=>`<span>🔥 ${esc(n)} فايز ${c} ورا بعض الحين</span>`).join("")}</div>`:""}`;
+}
 function renderAna(){
  const me=$("who").value,out=$("anaOut");
  if(!me){out.innerHTML='<p class="empty">اختار لاعب وأقول لك مع مين ينفع وعلى مين يفوز</p>';return}
